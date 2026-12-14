@@ -35,11 +35,14 @@ namespace RI_Util
                 }
                 else if(param.at("singularity_correction") == "revised_spencer")
                 {
-                    // a1, a2, a3 are in units of lat0; Rcut is in Bohr
-                    const double bvk_a1 = ucell.a1.norm() * ucell.lat0 * p_kv->nmp[0];
-                    const double bvk_a2 = ucell.a2.norm() * ucell.lat0 * p_kv->nmp[1];
-                    const double bvk_a3 = ucell.a3.norm() * ucell.lat0 * p_kv->nmp[2];
-                    const double Rcut = 0.5 * std::min({bvk_a1, bvk_a2, bvk_a3});
+                    // Rcut (Bohr) is the radius of the largest sphere inside the BvK supercell: half its smallest
+                    // interplanar spacing. The spacing between the planes spanned by A_j, A_k (A_i = nmp[i] * a_i * lat0)
+                    // is V_supercell / |A_j x A_k| = omega * nmp[i] / (lat0^2 * |a_j x a_k|).
+                    const double lat0_squared = ucell.lat0 * ucell.lat0;
+                    const double spacing1 = ucell.omega * p_kv->nmp[0] / (lat0_squared * (ucell.a2 ^ ucell.a3).norm());
+                    const double spacing2 = ucell.omega * p_kv->nmp[1] / (lat0_squared * (ucell.a3 ^ ucell.a1).norm());
+                    const double spacing3 = ucell.omega * p_kv->nmp[2] / (lat0_squared * (ucell.a1 ^ ucell.a2).norm());
+                    const double Rcut = 0.5 * std::min({spacing1, spacing2, spacing3});
                     param["Rcut"] = ModuleBase::GlobalFunc::TO_STRING(Rcut);
                 }
             }
